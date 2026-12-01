@@ -1168,7 +1168,7 @@ const PANTALLAS = [
       nota(z, k >= 2 ? "<b>Bien leído.</b> Veamos cuánto menos." : "<b>Veamos qué pasa con los números.</b>");
       listo(); }) }),
 
-  () => pl({momento:2, burbujas:["Esto es lo que pasa en tres meses si los precios y la tasa siguen como en octubre."],
+  () => pl({momento:2, burbujas:[`Esto es lo que pasa en tres meses si los precios y la tasa siguen como en ${DATOS.periodoMensual}.`],
     construir:(z, listo) => {
       const op = "ABCD".indexOf(L.datos.m1_opcion);
       const precio = DATOS.mitad * Math.pow(1+DATOS.inflMes, 3);
