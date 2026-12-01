@@ -1182,7 +1182,7 @@ const PANTALLAS = [
       const textos = [
         `A plazo recibes Bs. ${fmt(DATOS.mitad*(1+DATOS.plazo*3/12))}, pero compras ${pct(1-poder(0, DATOS.inflMes, DATOS.dolarMes))} menos que hoy.`,
         `En la cuenta recibes Bs. ${fmt(DATOS.mitad*(1+DATOS.cuenta*3/12))} y compras ${pct(1-poder(1, DATOS.inflMes, DATOS.dolarMes))} menos.`,
-        `Conservas 50 dólares, pero la tasa subió cerca de 3,5% al mes y los precios 6,2%. Tus dólares compran unos ${pct(1-poder(2, DATOS.inflMes, DATOS.dolarMes), 0)} menos aquí. Sí: los dólares también pierden poder adquisitivo.`,
+        `Conservas 50 dólares, pero la tasa subió cerca de ${pct(DATOS.dolarMes)} al mes y los precios ${pct(DATOS.inflMes)}. Tus dólares compran unos ${pct(1-poder(2, DATOS.inflMes, DATOS.dolarMes), 0)} menos aquí. Sí: los dólares también pierden poder adquisitivo.`,
         "Congelas el precio de esas cosas. Funciona solo con lo que de verdad vas a usar y puedes guardar."];
       nota(z, `<b>Tu opción:</b> ${textos[op]}`);
       z.append(el("p", {class:"fuente"}, DATOS.fuente + (DATOS.avisoDatos ? " " + DATOS.avisoDatos : "")));
@@ -1475,7 +1475,8 @@ function final(){
   ], () => empezar.disabled = false);
 }
 
-cargarParametros().finally(bienvenida);
+bienvenida();
+cargarParametros();
 </script>
 </body>
 </html>
