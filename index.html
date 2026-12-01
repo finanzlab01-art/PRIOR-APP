@@ -980,13 +980,23 @@ async function cargarParametros(){
     if (error) throw error;
     const porClave = Object.fromEntries((data || []).map(x => [x.clave, x]));
     const filas = claves.map(k => porClave[k]);
-    const fechaMinima = "2026-11-01";
-    const completos = filas.every(x => x && Number.isFinite(Number(x.valor)) && x.fecha_dato >= fechaMinima);
+    // Cada indicador tiene su propio período de publicación: inflación llega hasta octubre,
+    // tasas pasivas rigen desde noviembre y el encaje desde septiembre.
+    const fechasMinimas = {
+      tasa_bcv:"2026-11-30",
+      inflacion_mensual:"2026-10-31",
+      inflacion_interanual:"2026-10-31",
+      tasa_vista_min:"2026-11-01",
+      tasa_ahorro_min:"2026-11-01",
+      tasa_plazo_min:"2026-11-01",
+      encaje_ahorro_vista:"2026-09-15",
+      encaje_plazo:"2026-09-15",
+      variacion_tasa_mensual:"2026-11-30"
+    };
+    const completos = filas.every(x => x && Number.isFinite(Number(x.valor)) && x.fecha_dato && x.fecha_dato >= fechasMinimas[x.clave] && x.fuente);
     if (!completos) {
-      const fechaMasReciente = filas.filter(Boolean).map(x => x.fecha_dato).sort().at(-1);
-      DATOS.avisoDatos = "Supabase todavía no tiene un conjunto completo y vigente de indicadores (noviembre de 2026 o posterior)"
-        + (fechaMasReciente ? "; el dato más reciente disponible es " + fechaMasReciente : "")
-        + ". Se muestran las cifras de referencia incluidas en esta versión.";
+      const faltantes = claves.filter(k => !porClave[k] || !porClave[k].fecha_dato || porClave[k].fecha_dato < fechasMinimas[k]);
+      DATOS.avisoDatos = "Hay indicadores ausentes o fuera de su período validado (" + faltantes.join(", ") + "). Se muestran las cifras de referencia incluidas en esta versión.";
       return;
     }
     const valor = k => Number(porClave[k].valor);
