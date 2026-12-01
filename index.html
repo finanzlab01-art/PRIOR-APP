@@ -961,11 +961,54 @@ function cuenta(){
 
 /* ================= Lección E1: Tasas, bancos y tu bolívar (guion v2, 13 oct 2026) ================= */
 // Cifras que caducan: en la app real viven en una tabla editable de Supabase.
-const DATOS = {
+let DATOS = {
   sueldo:91575, mitad:45787.5, tasaBCV:"915,75", tasaFecha:"noviembre 2026", plazo:0.51, cuenta:0.15, ahorro:0.47,
   inflMes:0.062, inflAnual:3.769, dolarMes:0.035, costoCambio:0.99,
-  encajeVista:73, encajePlazo:50, fuente:"Tasas mínimas vigentes desde el 1/11/2026: 15% depósitos a la vista (salvo sector público), 47% ahorro y 51% plazo. Resolución BCV 26-10-01, Gaceta Oficial 43.489 del 28/10/2026. Inflación de octubre de 2026: mensual 6,2%; doce meses 376,9%. Encaje: 73% vista/ahorro y 50% plazo."
+  encajeVista:73, encajePlazo:50, fuente:"Tasas mínimas vigentes desde el 1/11/2026: 15% depósitos a la vista (salvo sector público), 47% ahorro y 51% plazo. Resolución BCV 26-10-01, Gaceta Oficial 43.489 del 28/10/2026. Inflación de octubre de 2026: mensual 6,2%; doce meses 376,9%. Encaje: 73% vista/ahorro y 50% plazo.",
+  avisoDatos:""
 };
+
+// Solo sustituimos el bloque incluido en la app cuando Supabase tenga TODOS los indicadores
+// necesarios y cada uno tenga una fecha de dato del 1/11/2026 o posterior.
+async function cargarParametros(){
+  if (!sb) { DATOS.avisoDatos = "No se pudo consultar Supabase; se usan las cifras de referencia incluidas en esta versión."; return; }
+  const claves = ["tasa_bcv","inflacion_mensual","inflacion_interanual","tasa_vista_min","tasa_ahorro_min","tasa_plazo_min","encaje_ahorro_vista","encaje_plazo","variacion_tasa_mensual"];
+  try {
+    const {data, error} = await sb.from("parametros")
+      .select("clave,valor,unidad,fecha_dato,fuente")
+      .in("clave", claves);
+    if (error) throw error;
+    const porClave = Object.fromEntries((data || []).map(x => [x.clave, x]));
+    const filas = claves.map(k => porClave[k]);
+    const fechaMinima = "2026-11-01";
+    const completos = filas.every(x => x && Number.isFinite(Number(x.valor)) && x.fecha_dato >= fechaMinima);
+    if (!completos) {
+      const fechaMasReciente = filas.filter(Boolean).map(x => x.fecha_dato).sort().at(-1);
+      DATOS.avisoDatos = "Supabase todavía no tiene un conjunto completo y vigente de indicadores (noviembre de 2026 o posterior)"
+        + (fechaMasReciente ? "; el dato más reciente disponible es " + fechaMasReciente : "")
+        + ". Se muestran las cifras de referencia incluidas en esta versión.";
+      return;
+    }
+    const valor = k => Number(porClave[k].valor);
+    DATOS.tasaBCV = valor("tasa_bcv").toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});
+    DATOS.tasaFecha = new Date(porClave.tasa_bcv.fecha_dato + "T12:00:00").toLocaleDateString("es-VE",{month:"long",year:"numeric"});
+    DATOS.inflMes = valor("inflacion_mensual") / 100;
+    DATOS.inflAnual = valor("inflacion_interanual") / 100;
+    DATOS.cuenta = valor("tasa_vista_min") / 100;
+    DATOS.ahorro = valor("tasa_ahorro_min") / 100;
+    DATOS.plazo = valor("tasa_plazo_min") / 100;
+    DATOS.encajeVista = valor("encaje_ahorro_vista");
+    DATOS.encajePlazo = valor("encaje_plazo");
+    DATOS.dolarMes = valor("variacion_tasa_mensual") / 100;
+    const fuentes = [...new Set(filas.map(x => x.fuente).filter(Boolean))];
+    const fecha = filas.map(x => x.fecha_dato).sort().at(-1);
+    DATOS.fuente = "Indicadores de Supabase. Fecha más reciente del conjunto: " + fecha + ". Fuentes: " + fuentes.join(", ") + ".";
+    DATOS.avisoDatos = "";
+  } catch (e) {
+    console.warn("PRIOR: no se pudieron cargar los parámetros", e);
+    DATOS.avisoDatos = "No se pudo validar la actualización de indicadores; se usan las cifras de referencia incluidas en esta versión.";
+  }
+}
 const fmt = n => n.toLocaleString("es-VE", {maximumFractionDigits:0});
 const pct = (n, d=1) => (n*100).toLocaleString("es-VE", {minimumFractionDigits:d, maximumFractionDigits:d}) + "%";
 const poder = (op, i, d) => {
@@ -1140,7 +1183,7 @@ const PANTALLAS = [
         `Conservas 50 dólares, pero la tasa subió cerca de 3,5% al mes y los precios 6,2%. Tus dólares compran unos ${pct(1-poder(2, DATOS.inflMes, DATOS.dolarMes), 0)} menos aquí. Sí: los dólares también pierden poder adquisitivo.`,
         "Congelas el precio de esas cosas. Funciona solo con lo que de verdad vas a usar y puedes guardar."];
       nota(z, `<b>Tu opción:</b> ${textos[op]}`);
-      z.append(el("p", {class:"fuente"}, DATOS.fuente));
+      z.append(el("p", {class:"fuente"}, DATOS.fuente + (DATOS.avisoDatos ? " " + DATOS.avisoDatos : "")));
       listo(); } }),
 
   () => {
@@ -1430,7 +1473,7 @@ function final(){
   ], () => empezar.disabled = false);
 }
 
-bienvenida();
+cargarParametros().finally(bienvenida);
 </script>
 </body>
 </html>
