@@ -1470,7 +1470,8 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 function final(){
   registrarPaso("leccion_intro");
   const guia = el("div", {class:"guia"});
-  const empezar = el("button", {class:"btn", type:"button", disabled:true, onclick:() => {
+  const empezar = el("button", {class:"btn", type:"button", disabled:true, onclick:async () => {
+    await parametrosListos;
     L.paso = 0; L.criterio = 0; L.desglose = []; L.datos = {}; L.otorgado = new Set(); L.conceptos = []; L.guardada = false; L.guardando = null; L.guardadoError = null; L.inicio = Date.now(); PANTALLAS[0](); }}, "Empezar la lección");
   pantalla(
     el("div", {class:"marca"}, "PRIOR"),
@@ -1485,8 +1486,8 @@ function final(){
   ], () => empezar.disabled = false);
 }
 
+const parametrosListos = cargarParametros();
 bienvenida();
-cargarParametros();
 </script>
 </body>
 </html>
